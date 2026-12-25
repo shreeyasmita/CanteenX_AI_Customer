@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CanteenX | Admin Login</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #101014;
+            color: white;
+
+            min-height: 100vh;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-box {
+            width: 90%;
+            max-width: 400px;
+
+            background: #1c1c24;
+
+            padding: 40px;
+
+            border-radius: 15px;
+
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+        }
+
+        .logo {
+            font-size: 30px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .logo span {
+            color: #ff8c42;
+        }
+
+        h2 {
+            text-align: center;
+            margin: 25px 0;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+
+            margin-bottom: 18px;
+
+            border: 1px solid #393943;
+            border-radius: 8px;
+
+            background: #292933;
+            color: white;
+
+            outline: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+
+            background: #ff8c42;
+            color: #111;
+
+            border: none;
+            border-radius: 8px;
+
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #ff7624;
+        }
+
+        .error {
+            color: #ff6464;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #aaa;
+            font-size: 14px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="login-box">
+
+        <div class="logo">
+            Canteen<span>X</span>
+        </div>
+
+        <p class="subtitle">Administration Portal</p>
+
+        <h2>Admin Login</h2>
+
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
+
+        <form method="POST">
+
+            <input
+                type="text"
+                name="username"
+                placeholder="Admin Username"
+                autocomplete="username"
+                required
+            >
+
+            <input
+                type="password"
+                name="password"
+                placeholder="Admin Password"
+                autocomplete="current-password"
+                required
+            >
+
+            <button type="submit">
+                Login to Dashboard
+            </button>
+
+        </form>
+
+    </div>
+
+</body>
+
+</html>

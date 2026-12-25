@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+
 <header>
   <div class="brand">Canteen<span>X</span> AI</div>
   <div class="tag">Smart • Simple • Voice-enabled ordering</div>
@@ -19,6 +20,7 @@
     <p>Choose your favourites or use your voice to add food to your cart. Review your order and place it in a few clicks.</p>
     <a href="#menu"><button class="primary">Explore the menu</button></a>
   </div>
+
   <div class="hero-card">
     <div class="hero-emoji">🥗 🍔 ☕</div>
     <strong>Your food, your way.</strong>
@@ -27,164 +29,419 @@
 </section>
 
 <main>
+
   <div class="section-head" id="menu">
-    <div><h2>Today's menu</h2><p class="sub">Fresh favourites from your campus canteen.</p></div>
+    <div>
+      <h2>Today's menu</h2>
+      <p class="sub">Fresh favourites from your campus canteen.</p>
+    </div>
   </div>
 
   <div class="layout">
+
     <section>
       <div class="menu-grid">
+
         <article class="food-card">
-          <div class="food-emoji">🥞</div><h3>Masala Dosa</h3><p class="sub">Crispy dosa with spiced potato filling.</p>
-          <div class="food-bottom"><span class="price">₹50</span><button class="secondary" onclick="addItem('Masala Dosa')">+ Add</button></div>
+          <div class="food-emoji">🥞</div>
+          <h3>Masala Dosa</h3>
+          <p class="sub">Crispy dosa with spiced potato filling.</p>
+          <div class="food-bottom">
+            <span class="price">₹50</span>
+            <button class="secondary" onclick="addItem('Masala Dosa')">+ Add</button>
+          </div>
         </article>
+
         <article class="food-card">
-          <div class="food-emoji">🍔</div><h3>Veg Burger</h3><p class="sub">A delicious vegetable patty burger.</p>
-          <div class="food-bottom"><span class="price">₹40</span><button class="secondary" onclick="addItem('Veg Burger')">+ Add</button></div>
+          <div class="food-emoji">🍔</div>
+          <h3>Veg Burger</h3>
+          <p class="sub">A delicious vegetable patty burger.</p>
+          <div class="food-bottom">
+            <span class="price">₹40</span>
+            <button class="secondary" onclick="addItem('Veg Burger')">+ Add</button>
+          </div>
         </article>
+
         <article class="food-card">
-          <div class="food-emoji">🥪</div><h3>Veg Sandwich</h3><p class="sub">Toasted sandwich with fresh vegetables.</p>
-          <div class="food-bottom"><span class="price">₹40</span><button class="secondary" onclick="addItem('Veg Sandwich')">+ Add</button></div>
+          <div class="food-emoji">🥪</div>
+          <h3>Veg Sandwich</h3>
+          <p class="sub">Toasted sandwich with fresh vegetables.</p>
+          <div class="food-bottom">
+            <span class="price">₹40</span>
+            <button class="secondary" onclick="addItem('Veg Sandwich')">+ Add</button>
+          </div>
         </article>
+
         <article class="food-card">
-          <div class="food-emoji">🥤</div><h3>Cold Coffee</h3><p class="sub">Chilled and creamy coffee.</p>
-          <div class="food-bottom"><span class="price">₹35</span><button class="secondary" onclick="addItem('Cold Coffee')">+ Add</button></div>
+          <div class="food-emoji">🥤</div>
+          <h3>Cold Coffee</h3>
+          <p class="sub">Chilled and creamy coffee.</p>
+          <div class="food-bottom">
+            <span class="price">₹35</span>
+            <button class="secondary" onclick="addItem('Cold Coffee')">+ Add</button>
+          </div>
         </article>
+
       </div>
     </section>
 
     <aside>
+
       <div class="voice-panel">
         <strong>🎙️ Order with your voice</strong>
-        <p>Tap the button, allow microphone access, and say something like: “One Masala Dosa and two Cold Coffee.”</p>
-        <button class="voice-button" id="voiceButton" onclick="toggleRecording()">🎙 Start voice ordering</button>
+        <p>Tap the button, allow microphone access, and say something like: "One Masala Dosa and two Cold Coffee."</p>
+
+        <button class="voice-button" id="voiceButton" onclick="toggleRecording()">
+          🎙 Start voice ordering
+        </button>
+
         <div class="voice-status" id="voiceStatus" aria-live="polite"></div>
       </div>
 
       <div class="panel cart-panel">
+
         <h2>Your cart</h2>
-        <div id="cartContent"><div class="empty">Your cart is empty. Add something tasty!</div></div>
-        <div class="total-row"><span>Total</span><span id="cartTotal">₹0</span></div>
-        <button class="primary place" id="placeButton" onclick="placeOrder()">Place order</button>
+
+        <div id="cartContent">
+          <div class="empty">Your cart is empty. Add something tasty!</div>
+        </div>
+
+        <div class="total-row">
+          <span>Total</span>
+          <span id="cartTotal">₹0</span>
+        </div>
+
+        <hr>
+
+        <h3>Customer details</h3>
+
+        <input
+          type="text"
+          id="customerName"
+          placeholder="Enter your full name"
+          maxlength="80"
+          autocomplete="name"
+          required
+          style="width:100%; padding:12px; margin:12px 0; border:1px solid #ccc; border-radius:8px;"
+        >
+
+        <button class="primary place" id="placeButton" onclick="placeOrder()">
+          Place order
+        </button>
+
         <div class="notice" id="orderNotice" aria-live="polite"></div>
+
       </div>
+
     </aside>
+
   </div>
+
 </main>
 
 <footer>CanteenX AI • Smart campus food ordering</footer>
 
 <script>
-const prices = {"Masala Dosa":50, "Veg Burger":40, "Veg Sandwich":40, "Cold Coffee":35};
+
+const prices = {
+  "Masala Dosa": 50,
+  "Veg Burger": 40,
+  "Veg Sandwich": 40,
+  "Cold Coffee": 35
+};
+
 let cart = {};
 let mediaRecorder = null;
 let audioChunks = [];
 let stream = null;
 
-function addItem(name, quantity=1) {
+
+function addItem(name, quantity = 1) {
   cart[name] = (cart[name] || 0) + quantity;
   renderCart();
 }
+
+
 function changeQuantity(name, delta) {
   cart[name] = (cart[name] || 0) + delta;
-  if (cart[name] <= 0) delete cart[name];
+
+  if (cart[name] <= 0) {
+    delete cart[name];
+  }
+
   renderCart();
 }
+
+
 function removeItem(name) {
   delete cart[name];
   renderCart();
 }
+
+
 function renderCart() {
+
   const content = document.getElementById("cartContent");
   const entries = Object.entries(cart);
+
   if (!entries.length) {
-    content.innerHTML = '<div class="empty">Your cart is empty. Add something tasty!</div>';
+
+    content.innerHTML =
+      '<div class="empty">Your cart is empty. Add something tasty!</div>';
+
   } else {
-    content.innerHTML = '<ul class="cart-list">' + entries.map(([name, qty]) =>
-      `<li class="cart-row"><div><strong>${name}</strong><small>₹${prices[name]} × ${qty} = ₹${prices[name]*qty}</small><div style="margin-top:7px"><button class="secondary" onclick="changeQuantity('${name}',-1)">−</button> <strong>${qty}</strong> <button class="secondary" onclick="changeQuantity('${name}',1)">+</button></div></div><button class="remove" onclick="removeItem('${name}')">Remove</button></li>`
-    ).join("") + '</ul>';
+
+    content.innerHTML =
+      '<ul class="cart-list">' +
+
+      entries.map(([name, qty]) => `
+        <li class="cart-row">
+
+          <div>
+            <strong>${name}</strong>
+
+            <small>
+              ₹${prices[name]} × ${qty} = ₹${prices[name] * qty}
+            </small>
+
+            <div style="margin-top:7px">
+              <button class="secondary" onclick="changeQuantity('${name}',-1)">−</button>
+
+              <strong>${qty}</strong>
+
+              <button class="secondary" onclick="changeQuantity('${name}',1)">+</button>
+            </div>
+          </div>
+
+          <button class="remove" onclick="removeItem('${name}')">
+            Remove
+          </button>
+
+        </li>
+      `).join("") +
+
+      '</ul>';
   }
-  const total = entries.reduce((sum, [name, qty]) => sum + prices[name]*qty, 0);
+
+  const total = entries.reduce(
+    (sum, [name, qty]) => sum + prices[name] * qty,
+    0
+  );
+
   document.getElementById("cartTotal").textContent = "₹" + total;
+
   document.getElementById("placeButton").disabled = !entries.length;
 }
+
+
 async function toggleRecording() {
+
   const button = document.getElementById("voiceButton");
   const status = document.getElementById("voiceStatus");
+
   if (mediaRecorder && mediaRecorder.state === "recording") {
+
     mediaRecorder.stop();
+
     button.textContent = "Processing voice...";
     button.disabled = true;
+
     return;
   }
+
   try {
-    stream = await navigator.mediaDevices.getUserMedia({audio:true});
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: true
+    });
+
     audioChunks = [];
-    const options = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? {mimeType:"audio/webm;codecs=opus"} : {};
+
+    const options = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+      ? { mimeType: "audio/webm;codecs=opus" }
+      : {};
+
     mediaRecorder = new MediaRecorder(stream, options);
-    mediaRecorder.ondataavailable = event => { if (event.data.size) audioChunks.push(event.data); };
+
+    mediaRecorder.ondataavailable = event => {
+      if (event.data.size) {
+        audioChunks.push(event.data);
+      }
+    };
+
     mediaRecorder.onstop = sendVoice;
+
     mediaRecorder.start();
+
     button.textContent = "⏹ Stop recording";
+
     status.textContent = "Listening… speak your order now.";
+
   } catch (error) {
-    status.textContent = "Microphone access failed. Allow microphone permission and try again.";
+
+    status.textContent =
+      "Microphone access failed. Allow microphone permission and try again.";
+
     button.textContent = "🎙 Start voice ordering";
   }
 }
+
+
 async function sendVoice() {
+
   const button = document.getElementById("voiceButton");
   const status = document.getElementById("voiceStatus");
-  if (stream) stream.getTracks().forEach(track => track.stop());
+
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+  }
+
   try {
-    const blob = new Blob(audioChunks, {type: mediaRecorder.mimeType || "audio/webm"});
+
+    const blob = new Blob(audioChunks, {
+      type: mediaRecorder.mimeType || "audio/webm"
+    });
+
     const form = new FormData();
+
     form.append("audio", blob, "voice-order.webm");
-    const response = await fetch("/api/voice", {method:"POST", body:form});
+
+    const response = await fetch("/api/voice", {
+      method: "POST",
+      body: form
+    });
+
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Voice processing failed.");
-    if (data.items && data.items.length) {
-      data.items.forEach(item => addItem(item));
-      status.textContent = `Heard: “${data.transcript}” — added ${data.items.length} item(s) to your cart.`;
-    } else {
-      status.textContent = data.message || "No menu item was recognized. Please try again.";
+
+    if (!response.ok) {
+      throw new Error(data.error || "Voice processing failed.");
     }
+
+    if (data.items && data.items.length) {
+
+      data.items.forEach(item => addItem(item));
+
+      status.textContent =
+        `Heard: "${data.transcript}" — added ${data.items.length} item(s) to your cart.`;
+
+    } else {
+
+      status.textContent =
+        data.message || "No menu item was recognized. Please try again.";
+    }
+
   } catch (error) {
-    status.textContent = error.message || "Voice processing failed. Please try again.";
+
+    status.textContent =
+      error.message || "Voice processing failed. Please try again.";
+
   } finally {
+
     button.disabled = false;
     button.textContent = "🎙 Start voice ordering";
   }
 }
+
+
 async function placeOrder() {
+
   const button = document.getElementById("placeButton");
   const notice = document.getElementById("orderNotice");
-  const items = Object.entries(cart).flatMap(([name, qty]) => Array(qty).fill(name));
-  if (!items.length) return;
+
+  const customerName =
+    document.getElementById("customerName").value.trim();
+
+  const items = Object.entries(cart).flatMap(
+    ([name, qty]) => Array(qty).fill(name)
+  );
+
+  if (!customerName) {
+
+    notice.style.display = "block";
+    notice.textContent = "Please enter your name.";
+
+    document.getElementById("customerName").focus();
+
+    return;
+  }
+
+  if (!items.length) {
+    return;
+  }
+
   button.disabled = true;
+
   notice.style.display = "block";
-  notice.textContent = "Placing your order…";
+  notice.textContent = "Saving your order to Azure...";
+
   try {
+
     const response = await fetch("/api/order", {
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({items})
+
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+        customer_name: customerName,
+        items: items
+      })
+
     });
+
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Could not place order.");
-    notice.innerHTML = `<strong>Order confirmed!</strong><br>Order ID: ${data.order_id}<br>Total: ₹${data.total}<br><small>This version displays a confirmation but does not save orders to a database.</small>`;
-    cart = {};
-    renderCart();
-    if ("speechSynthesis" in window) {
-      speechSynthesis.cancel();
-      speechSynthesis.speak(new SpeechSynthesisUtterance("Your order has been placed successfully."));
+
+    if (!response.ok) {
+      throw new Error(data.error || "Could not place order.");
     }
+
+    notice.innerHTML = `
+      <strong>🎉 Order confirmed!</strong><br><br>
+
+      Customer: ${customerName}<br>
+
+      Order ID: ${data.order_id}<br>
+
+      Total: ₹${data.total}<br>
+
+      Status: ${data.status}<br><br>
+
+      <small>Your order has been successfully saved in Azure Cosmos DB.</small>
+    `;
+
+    cart = {};
+
+    renderCart();
+
+    document.getElementById("customerName").value = "";
+
+    if ("speechSynthesis" in window) {
+
+      speechSynthesis.cancel();
+
+      speechSynthesis.speak(
+        new SpeechSynthesisUtterance(
+          "Your order has been placed successfully."
+        )
+      );
+    }
+
   } catch (error) {
+
     notice.textContent = error.message;
+
   } finally {
+
     button.disabled = Object.keys(cart).length === 0;
   }
 }
+
+
 renderCart();
+
 </script>
+
 </body>
 </html>

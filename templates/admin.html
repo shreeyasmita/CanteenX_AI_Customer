@@ -1,0 +1,313 @@
+\<!DOCTYPE html>
+
+\<html lang="en">
+
+\<head>
+&#x20;   \<meta charset="UTF-8">
+&#x20;   \<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+```
+<title>CanteenX | Admin Dashboard</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        background: #101014;
+        color: white;
+        padding: 25px;
+    }
+
+    header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 35px;
+    }
+
+    .logo {
+        font-size: 28px;
+        font-weight: bold;
+    }
+
+    .logo span {
+        color: #ff8c42;
+    }
+
+    .logout {
+        background: #ff8c42;
+        color: #111;
+        padding: 11px 20px;
+        border-radius: 7px;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+    h1 {
+        margin-bottom: 10px;
+    }
+
+    .subtitle {
+        color: #aaa;
+        margin-bottom: 25px;
+    }
+
+    .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 18px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        background: #1c1c24;
+        padding: 22px;
+        border-radius: 12px;
+    }
+
+    .stat-card p {
+        color: #aaa;
+        margin-bottom: 12px;
+    }
+
+    .stat-card h2 {
+        color: #ff8c42;
+        font-size: 28px;
+    }
+
+    .orders-container {
+        background: #1c1c24;
+        padding: 22px;
+        border-radius: 12px;
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 850px;
+    }
+
+    th, td {
+        padding: 16px;
+        text-align: left;
+        border-bottom: 1px solid #383841;
+    }
+
+    th {
+        color: #ff8c42;
+    }
+
+    td {
+        color: #ddd;
+    }
+
+    select {
+        padding: 9px;
+        background: #292933;
+        color: white;
+        border: 1px solid #444;
+        border-radius: 6px;
+    }
+
+    button {
+        padding: 9px 13px;
+        background: #ff8c42;
+        color: #111;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    button:hover {
+        background: #ff7624;
+    }
+
+    .empty {
+        text-align: center;
+        color: #aaa;
+        padding: 35px;
+    }
+
+    .status {
+        color: #ffb36f;
+        font-weight: bold;
+    }
+
+    @media(max-width: 600px) {
+        body {
+            padding: 15px;
+        }
+
+        .orders-container {
+            padding: 12px;
+        }
+    }
+</style>
+```
+
+\</head>
+
+\<body>
+
+\<header>
+
+```
+<div class="logo">
+    Canteen<span>X</span> Admin
+</div>
+
+<a href="{{ url_for('admin_logout') }}" class="logout">
+    Logout
+</a>
+```
+
+\</header>
+
+\<h1>Admin Dashboard\</h1>
+
+\<p class="subtitle">     Manage customer orders and monitor canteen activity. \</p>
+
+\<div class="stats">
+
+```
+<div class="stat-card">
+    <p>Total Orders</p>
+    <h2>{{ orders|length }}</h2>
+</div>
+
+<div class="stat-card">
+    <p>Received Orders</p>
+    <h2>
+        {{ orders|selectattr('status', 'equalto', 'Received')|list|length }}
+    </h2>
+</div>
+
+<div class="stat-card">
+    <p>Preparing Orders</p>
+    <h2>
+        {{ orders|selectattr('status', 'equalto', 'Preparing')|list|length }}
+    </h2>
+</div>
+
+<div class="stat-card">
+    <p>Delivered Orders</p>
+    <h2>
+        {{ orders|selectattr('status', 'equalto', 'Delivered')|list|length }}
+    </h2>
+</div>
+```
+
+\</div>
+
+\<div class="orders-container">
+
+```
+<h2 style="margin-bottom:20px;">
+    Customer Orders
+</h2>
+
+{% if orders %}
+
+<table>
+
+    <thead>
+        <tr>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Items</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Update Status</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for order in orders %}
+
+        <tr>
+
+            <td>{{ order["orderId"] }}</td>
+
+            <td>{{ order["customerName"] }}</td>
+
+            <td>
+                {% for item in order["items"] %}
+                    {{ item["name"] }} × {{ item["quantity"] }}<br>
+                {% endfor %}
+            </td>
+
+            <td>₹{{ order["total"] }}</td>
+
+            <td class="status">
+                {{ order["status"] }}
+            </td>
+
+            <td>
+
+                <form
+                    method="POST"
+                    action="{{ url_for('change_order_status', order_id=order['orderId']) }}"
+                >
+
+                    <select name="status">
+
+                        {% for status in [
+                            'Received',
+                            'Accepted',
+                            'Preparing',
+                            'Ready',
+                            'Delivered',
+                            'Rejected'
+                        ] %}
+
+                        <option
+                            value="{{ status }}"
+                            {% if order["status"] == status %}selected{% endif %}
+                        >
+                            {{ status }}
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <button type="submit">
+                        Update
+                    </button>
+
+                </form>
+
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% else %}
+
+<div class="empty">
+    <h3>No orders received yet.</h3>
+    <p>New customer orders will appear here.</p>
+</div>
+
+{% endif %}
+```
+
+\</div>
+
+\</body>
+\</html>

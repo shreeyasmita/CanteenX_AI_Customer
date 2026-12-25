@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Track Order | CanteenX AI</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #10131c;
+            color: white;
+            min-height: 100vh;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: auto;
+        }
+
+        .brand {
+            font-size: 30px;
+            font-weight: bold;
+            margin-bottom: 35px;
+        }
+
+        .brand span {
+            color: #ff9d42;
+        }
+
+        .card {
+            background: #1b2030;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 22px;
+        }
+
+        h1 {
+            margin-bottom: 12px;
+        }
+
+        p {
+            color: #b9c0d0;
+            line-height: 1.6;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 14px;
+            border-radius: 8px;
+            border: 1px solid #444b60;
+            background: #10131c;
+            color: white;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 14px 22px;
+            background: #ff9d42;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #ffb46f;
+        }
+
+        #message {
+            margin-top: 15px;
+            color: #ffb46f;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin: 15px 0;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #353b4d;
+        }
+
+        .detail-row span:first-child {
+            color: #aeb6c9;
+        }
+
+        .status-badge {
+            color: #ffb46f;
+            font-weight: bold;
+        }
+
+        .progress {
+            display: flex;
+            justify-content: space-between;
+            gap: 5px;
+            margin-top: 35px;
+            position: relative;
+        }
+
+        .step {
+            flex: 1;
+            text-align: center;
+            color: #858da2;
+            font-size: 12px;
+            position: relative;
+        }
+
+        .circle {
+            width: 30px;
+            height: 30px;
+            background: #343b50;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .step.completed {
+            color: #70db9b;
+        }
+
+        .step.completed .circle {
+            background: #23975b;
+            color: white;
+        }
+
+        .step.active {
+            color: #ffb46f;
+            font-weight: bold;
+        }
+
+        .step.active .circle {
+            background: #ff9d42;
+            color: #10131c;
+        }
+
+        .items {
+            margin-top: 15px;
+        }
+
+        .item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #353b4d;
+        }
+
+        @media(max-width: 500px) {
+            .search-box {
+                flex-direction: column;
+            }
+
+            .progress {
+                gap: 2px;
+            }
+
+            .step {
+                font-size: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="brand">
+        Canteen<span>X</span> AI
+    </div>
+
+    <div class="card">
+
+        <h1>Track Your Order</h1>
+
+        <p>
+            Enter your order ID to see your food preparation
+            and delivery status.
+        </p>
+
+        <div class="search-box">
+
+            <input
+                type="text"
+                id="orderId"
+                placeholder="Enter your Order ID"
+            >
+
+            <button onclick="trackOrder()">
+                Track Order
+            </button>
+
+        </div>
+
+        <div id="message"></div>
+
+    </div>
+
+
+    <div id="result" class="hidden">
+
+        <div class="card">
+
+            <h2>Order Details</h2>
+
+            <div class="detail-row">
+                <span>Order ID</span>
+                <strong id="displayOrderId"></strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Customer</span>
+                <strong id="customerName"></strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Total Amount</span>
+                <strong id="total"></strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Current Status</span>
+                <strong class="status-badge" id="status"></strong>
+            </div>
+
+            <h3 style="margin-top:25px;">Your Items</h3>
+
+            <div id="items" class="items"></div>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>Order Progress</h2>
+
+            <p id="progressMessage" style="margin-top:10px;"></p>
+
+            <div class="progress">
+
+                <div class="step" data-status="Received">
+                    <div class="circle">1</div>
+                    Received
+                </div>
+
+                <div class="step" data-status="Accepted">
+                    <div class="circle">2</div>
+                    Accepted
+                </div>
+
+                <div class="step" data-status="Preparing">
+                    <div class="circle">3</div>
+                    Preparing
+                </div>
+
+                <div class="step" data-status="Ready">
+                    <div class="circle">4</div>
+                    Ready
+                </div>
+
+                <div class="step" data-status="Delivered">
+                    <div class="circle">5</div>
+                    Delivered
+                </div>
+
+            </div>
+
+            <p style="margin-top:25px;font-size:12px;">
+                Order status refreshes automatically every 10 seconds.
+            </p>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    let currentOrderId = null;
+    let refreshTimer = null;
+
+    const statuses = [
+        "Received",
+        "Accepted",
+        "Preparing",
+        "Ready",
+        "Delivered"
+    ];
+
+
+    async function trackOrder() {
+
+        const orderId = document
+            .getElementById("orderId")
+            .value
+            .trim()
+            .toUpperCase();
+
+        if (!orderId) {
+
+            document.getElementById("message").textContent =
+                "Please enter your Order ID.";
+
+            return;
+        }
+
+        currentOrderId = orderId;
+
+        await fetchOrder();
+
+        clearInterval(refreshTimer);
+
+        refreshTimer = setInterval(fetchOrder, 10000);
+
+    }
+
+
+    async function fetchOrder() {
+
+        if (!currentOrderId) return;
+
+        const message = document.getElementById("message");
+
+        try {
+
+            const response = await fetch(
+                `/api/track-order/${encodeURIComponent(currentOrderId)}`
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+
+                document.getElementById("result").classList.add("hidden");
+
+                message.textContent =
+                    data.message || "Order not found.";
+
+                clearInterval(refreshTimer);
+
+                return;
+            }
+
+            message.textContent = "";
+
+            displayOrder(data.order);
+
+        } catch (error) {
+
+            message.textContent =
+                "Unable to connect. Please try again.";
+
+        }
+
+    }
+
+
+    function displayOrder(order) {
+
+        document.getElementById("result")
+            .classList.remove("hidden");
+
+        document.getElementById("displayOrderId")
+            .textContent = order.orderId;
+
+        document.getElementById("customerName")
+            .textContent = order.customerName;
+
+        document.getElementById("total")
+            .textContent = "₹" + order.total;
+
+        document.getElementById("status")
+            .textContent = order.status;
+
+        const itemsContainer = document.getElementById("items");
+
+        itemsContainer.innerHTML = "";
+
+        order.items.forEach(item => {
+
+            const row = document.createElement("div");
+
+            row.className = "item";
+
+            const name = document.createElement("span");
+            name.textContent = `${item.name} × ${item.quantity}`;
+
+            const price = document.createElement("strong");
+            price.textContent = "₹" + (item.price * item.quantity);
+
+            row.appendChild(name);
+            row.appendChild(price);
+
+            itemsContainer.appendChild(row);
+
+        });
+
+        updateProgress(order.status);
+
+    }
+
+
+    function updateProgress(status) {
+
+        const steps = document.querySelectorAll(".step");
+
+        const currentIndex = statuses.indexOf(status);
+
+        steps.forEach((step, index) => {
+
+            step.classList.remove("active", "completed");
+
+            if (currentIndex >= 0 && index < currentIndex) {
+
+                step.classList.add("completed");
+
+            } else if (index === currentIndex) {
+
+                step.classList.add("active");
+
+            }
+
+        });
+
+        const messages = {
+            "Received": "Your order has been received!",
+            "Accepted": "The canteen has accepted your order.",
+            "Preparing": "Your delicious food is being prepared!",
+            "Ready": "Your order is ready!",
+            "Delivered": "Your order has been delivered!",
+            "Rejected": "Sorry, your order was rejected."
+        };
+
+        document.getElementById("progressMessage")
+            .textContent = messages[status] || "Order status updated.";
+
+        if (status === "Rejected") {
+
+            steps.forEach(step => {
+                step.classList.remove("active", "completed");
+            });
+
+        }
+
+    }
+
+</script>
+
+</body>
+</html>
