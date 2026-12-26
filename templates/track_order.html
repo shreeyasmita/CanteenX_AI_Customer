@@ -15,76 +15,93 @@
         }
 
         body {
-            background: #10131c;
-            color: white;
+            background: #f5f7fb;
+            color: #222;
             min-height: 100vh;
-            padding: 30px 15px;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 22px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 27px;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            color: #dbeafe;
+            font-size: 14px;
         }
 
         .container {
-            max-width: 750px;
-            margin: auto;
-        }
-
-        .brand {
-            font-size: 30px;
-            font-weight: bold;
-            margin-bottom: 35px;
-        }
-
-        .brand span {
-            color: #ff9d42;
+            max-width: 850px;
+            margin: 35px auto;
+            padding: 20px;
         }
 
         .card {
-            background: #1b2030;
-            padding: 30px;
-            border-radius: 16px;
+            background: white;
+            padding: 28px;
+            border-radius: 14px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.07);
             margin-bottom: 22px;
         }
 
-        h1 {
-            margin-bottom: 12px;
-        }
-
-        p {
-            color: #b9c0d0;
-            line-height: 1.6;
+        h2 {
+            margin-bottom: 18px;
+            color: #172554;
         }
 
         .search-box {
             display: flex;
-            gap: 10px;
-            margin-top: 22px;
+            gap: 12px;
+            margin-top: 20px;
         }
 
         input {
             flex: 1;
-            min-width: 0;
             padding: 14px;
+            border: 1px solid #cbd5e1;
             border-radius: 8px;
-            border: 1px solid #444b60;
-            background: #10131c;
-            color: white;
             font-size: 15px;
+            min-width: 0;
         }
 
         button {
             padding: 14px 22px;
-            background: #ff9d42;
+            background: #2563eb;
+            color: white;
             border: none;
             border-radius: 8px;
-            font-weight: bold;
+            font-size: 15px;
             cursor: pointer;
+            font-weight: bold;
         }
 
         button:hover {
-            background: #ffb46f;
+            background: #1d4ed8;
         }
 
         #message {
             margin-top: 15px;
-            color: #ffb46f;
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 18px;
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
         }
 
         .hidden {
@@ -95,18 +112,39 @@
             display: flex;
             justify-content: space-between;
             gap: 15px;
-            margin: 15px 0;
-            padding-bottom: 12px;
-            border-bottom: 1px solid #353b4d;
+            padding: 13px 0;
+            border-bottom: 1px solid #e5e7eb;
         }
 
-        .detail-row span:first-child {
-            color: #aeb6c9;
+        .detail-row span {
+            color: #64748b;
+        }
+
+        .detail-row strong {
+            text-align: right;
+            overflow-wrap: anywhere;
         }
 
         .status-badge {
-            color: #ffb46f;
+            display: inline-block;
+            padding: 7px 13px;
+            border-radius: 20px;
+            background: #dbeafe;
+            color: #1d4ed8;
+            font-size: 13px;
             font-weight: bold;
+        }
+
+        .items-section {
+            margin-top: 25px;
+        }
+
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 13px 0;
+            border-bottom: 1px solid #e5e7eb;
         }
 
         .progress {
@@ -120,55 +158,74 @@
         .step {
             flex: 1;
             text-align: center;
-            color: #858da2;
+            color: #94a3b8;
             font-size: 12px;
             position: relative;
+            z-index: 1;
         }
 
         .circle {
-            width: 30px;
-            height: 30px;
-            background: #343b50;
+            width: 38px;
+            height: 38px;
             border-radius: 50%;
-            margin: 0 auto 10px;
+            background: #e2e8f0;
+            color: #64748b;
             display: flex;
-            align-items: center;
             justify-content: center;
-        }
-
-        .step.completed {
-            color: #70db9b;
-        }
-
-        .step.completed .circle {
-            background: #23975b;
-            color: white;
+            align-items: center;
+            margin: 0 auto 10px;
+            font-weight: bold;
         }
 
         .step.active {
-            color: #ffb46f;
+            color: #2563eb;
             font-weight: bold;
         }
 
         .step.active .circle {
-            background: #ff9d42;
-            color: #10131c;
+            background: #2563eb;
+            color: white;
         }
 
-        .items {
+        .step.completed {
+            color: #16a34a;
+            font-weight: bold;
+        }
+
+        .step.completed .circle {
+            background: #16a34a;
+            color: white;
+        }
+
+        #progressMessage {
             margin-top: 15px;
+            color: #475569;
+            line-height: 1.5;
         }
 
-        .item {
-            display: flex;
-            justify-content: space-between;
-            padding: 12px 0;
-            border-bottom: 1px solid #353b4d;
+        .refresh-info {
+            margin-top: 25px;
+            color: #64748b;
+            font-size: 13px;
+            text-align: center;
         }
 
-        @media(max-width: 500px) {
+        @media (max-width: 600px) {
+            .container {
+                padding: 12px;
+                margin-top: 20px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
             .search-box {
                 flex-direction: column;
+            }
+
+            .search-box button {
+                width: 100%;
             }
 
             .progress {
@@ -178,25 +235,37 @@
             .step {
                 font-size: 10px;
             }
+
+            .circle {
+                width: 30px;
+                height: 30px;
+                font-size: 12px;
+            }
+
+            .detail-row,
+            .item-row {
+                font-size: 13px;
+            }
         }
     </style>
 </head>
 
 <body>
 
-<div class="container">
+<header>
+    <h1>CanteenX AI</h1>
+    <p>Track your food order in real time</p>
+</header>
 
-    <div class="brand">
-        Canteen<span>X</span> AI
-    </div>
+<div class="container">
 
     <div class="card">
 
-        <h1>Track Your Order</h1>
+        <h2>Track Your Order</h2>
 
         <p>
-            Enter your order ID to see your food preparation
-            and delivery status.
+            Enter your order ID to follow your food preparation
+            and delivery progress.
         </p>
 
         <div class="search-box">
@@ -213,84 +282,90 @@
 
         </div>
 
-        <div id="message"></div>
+        <p id="message"></p>
+
+        <a href="/" class="back-link">
+            ← Back to Canteen
+        </a>
 
     </div>
 
 
-    <div id="result" class="hidden">
+    <div id="result" class="card hidden">
 
-        <div class="card">
+        <h2>Order Details</h2>
 
-            <h2>Order Details</h2>
+        <div class="detail-row">
+            <span>Order ID</span>
+            <strong id="displayOrderId"></strong>
+        </div>
 
-            <div class="detail-row">
-                <span>Order ID</span>
-                <strong id="displayOrderId"></strong>
-            </div>
+        <div class="detail-row">
+            <span>Customer</span>
+            <strong id="customerName"></strong>
+        </div>
 
-            <div class="detail-row">
-                <span>Customer</span>
-                <strong id="customerName"></strong>
-            </div>
+        <div class="detail-row">
+            <span>Total Amount</span>
+            <strong id="totalAmount"></strong>
+        </div>
 
-            <div class="detail-row">
-                <span>Total Amount</span>
-                <strong id="total"></strong>
-            </div>
+        <div class="detail-row">
+            <span>Current Status</span>
+            <strong>
+                <span id="orderStatus" class="status-badge"></span>
+            </strong>
+        </div>
 
-            <div class="detail-row">
-                <span>Current Status</span>
-                <strong class="status-badge" id="status"></strong>
-            </div>
+        <div class="items-section">
 
-            <h3 style="margin-top:25px;">Your Items</h3>
+            <h2>Your Items</h2>
 
-            <div id="items" class="items"></div>
+            <div id="orderItems"></div>
 
         </div>
 
+    </div>
 
-        <div class="card">
 
-            <h2>Order Progress</h2>
+    <div id="progressCard" class="card hidden">
 
-            <p id="progressMessage" style="margin-top:10px;"></p>
+        <h2>Order Progress</h2>
 
-            <div class="progress">
+        <p id="progressMessage"></p>
 
-                <div class="step" data-status="Received">
-                    <div class="circle">1</div>
-                    Received
-                </div>
+        <div class="progress">
 
-                <div class="step" data-status="Accepted">
-                    <div class="circle">2</div>
-                    Accepted
-                </div>
-
-                <div class="step" data-status="Preparing">
-                    <div class="circle">3</div>
-                    Preparing
-                </div>
-
-                <div class="step" data-status="Ready">
-                    <div class="circle">4</div>
-                    Ready
-                </div>
-
-                <div class="step" data-status="Delivered">
-                    <div class="circle">5</div>
-                    Delivered
-                </div>
-
+            <div class="step" data-status="Received">
+                <div class="circle">1</div>
+                Received
             </div>
 
-            <p style="margin-top:25px;font-size:12px;">
-                Order status refreshes automatically every 10 seconds.
-            </p>
+            <div class="step" data-status="Accepted">
+                <div class="circle">2</div>
+                Accepted
+            </div>
+
+            <div class="step" data-status="Preparing">
+                <div class="circle">3</div>
+                Preparing
+            </div>
+
+            <div class="step" data-status="Ready">
+                <div class="circle">4</div>
+                Ready
+            </div>
+
+            <div class="step" data-status="Delivered">
+                <div class="circle">5</div>
+                Delivered
+            </div>
 
         </div>
+
+        <p id="refreshInfo" class="refresh-info">
+            Checking for updates every 10 seconds.
+        </p>
 
     </div>
 
@@ -311,32 +386,41 @@
     ];
 
 
+    // TRACK ORDER
+
     async function trackOrder() {
 
         const orderId = document
             .getElementById("orderId")
             .value
             .trim()
+            .replace(/^#+/, "")
             .toUpperCase();
+
+        const message = document.getElementById("message");
 
         if (!orderId) {
 
-            document.getElementById("message").textContent =
-                "Please enter your Order ID.";
-
+            message.textContent = "Please enter your Order ID.";
             return;
+
         }
 
         currentOrderId = orderId;
 
-        await fetchOrder();
+        document.getElementById("orderId").value = orderId;
 
         clearInterval(refreshTimer);
 
-        refreshTimer = setInterval(fetchOrder, 10000);
+        document.getElementById("result").classList.add("hidden");
+        document.getElementById("progressCard").classList.add("hidden");
+
+        await fetchOrder();
 
     }
 
+
+    // FETCH ORDER FROM FLASK API
 
     async function fetchOrder() {
 
@@ -354,21 +438,31 @@
 
             if (!response.ok || !data.success) {
 
-                document.getElementById("result").classList.add("hidden");
+                document.getElementById("result")
+                    .classList.add("hidden");
+
+                document.getElementById("progressCard")
+                    .classList.add("hidden");
 
                 message.textContent =
-                    data.message || "Order not found.";
+                    data.message || data.error || "Order not found.";
 
                 clearInterval(refreshTimer);
 
                 return;
+
             }
 
             message.textContent = "";
 
-            displayOrder(data.order);
+            // Supports both direct order data and nested order data.
+            const order = data.order || data;
+
+            displayOrder(order);
 
         } catch (error) {
+
+            console.error("Tracking error:", error);
 
             message.textContent =
                 "Unable to connect. Please try again.";
@@ -378,38 +472,53 @@
     }
 
 
+    // DISPLAY ORDER DETAILS
+
     function displayOrder(order) {
 
         document.getElementById("result")
             .classList.remove("hidden");
 
+        document.getElementById("progressCard")
+            .classList.remove("hidden");
+
         document.getElementById("displayOrderId")
-            .textContent = order.orderId;
+            .textContent = order.orderId || "";
 
         document.getElementById("customerName")
-            .textContent = order.customerName;
+            .textContent = order.customerName || "";
 
-        document.getElementById("total")
-            .textContent = "₹" + order.total;
+        document.getElementById("totalAmount")
+            .textContent = "₹" + Number(order.total || 0).toFixed(2);
 
-        document.getElementById("status")
-            .textContent = order.status;
+        document.getElementById("orderStatus")
+            .textContent = order.status || "Received";
 
-        const itemsContainer = document.getElementById("items");
+
+        // DISPLAY ORDER ITEMS
+
+        const itemsContainer = document.getElementById("orderItems");
 
         itemsContainer.innerHTML = "";
 
-        order.items.forEach(item => {
+        (order.items || []).forEach(item => {
 
             const row = document.createElement("div");
-
-            row.className = "item";
+            row.className = "item-row";
 
             const name = document.createElement("span");
-            name.textContent = `${item.name} × ${item.quantity}`;
+
+            name.textContent =
+                `${item.name} × ${item.quantity}`;
 
             const price = document.createElement("strong");
-            price.textContent = "₹" + (item.price * item.quantity);
+
+            const subtotal =
+                item.subtotal !== undefined
+                    ? Number(item.subtotal)
+                    : Number(item.price || 0) * Number(item.quantity || 0);
+
+            price.textContent = "₹" + subtotal.toFixed(2);
 
             row.appendChild(name);
             row.appendChild(price);
@@ -418,10 +527,13 @@
 
         });
 
-        updateProgress(order.status);
+
+        updateProgress(order.status || "Received");
 
     }
 
+
+    // UPDATE ORDER PROGRESS
 
     function updateProgress(status) {
 
@@ -445,27 +557,75 @@
 
         });
 
+
+        const progressMessage =
+            document.getElementById("progressMessage");
+
         const messages = {
-            "Received": "Your order has been received!",
-            "Accepted": "The canteen has accepted your order.",
-            "Preparing": "Your delicious food is being prepared!",
-            "Ready": "Your order is ready!",
-            "Delivered": "Your order has been delivered!",
-            "Rejected": "Sorry, your order was rejected."
+
+            "Received":
+                "Your order has been received. Waiting for canteen confirmation!",
+
+            "Accepted":
+                "Your order has been accepted by the canteen!",
+
+            "Preparing":
+                "Your delicious food is being prepared!",
+
+            "Ready":
+                "Your order is ready for collection or delivery!",
+
+            "Delivered":
+                "Your order has been successfully delivered. Enjoy your meal!",
+
+            "Rejected":
+                "Sorry! Your order has been rejected by the canteen."
+
         };
 
-        document.getElementById("progressMessage")
-            .textContent = messages[status] || "Order status updated.";
+        progressMessage.textContent =
+            messages[status] || "Your order status is " + status + ".";
 
-        if (status === "Rejected") {
 
-            steps.forEach(step => {
-                step.classList.remove("active", "completed");
-            });
+        const refreshInfo =
+            document.getElementById("refreshInfo");
+
+
+        // Stop refreshing for completed or rejected orders.
+
+        if (status === "Delivered" || status === "Rejected") {
+
+            clearInterval(refreshTimer);
+
+            refreshInfo.textContent =
+                "Order tracking completed.";
+
+        } else {
+
+            refreshInfo.textContent =
+                "Checking for updates every 10 seconds.";
+
+            clearInterval(refreshTimer);
+
+            refreshTimer = setInterval(fetchOrder, 10000);
 
         }
 
     }
+
+
+    // ALLOW ENTER KEY TO TRACK ORDER
+
+    document.getElementById("orderId")
+        .addEventListener("keydown", function(event) {
+
+            if (event.key === "Enter") {
+
+                trackOrder();
+
+            }
+
+        });
 
 </script>
 

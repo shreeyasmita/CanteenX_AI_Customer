@@ -18,12 +18,12 @@ client = CosmosClient(
 
 database = client.get_database_client("CanteenXDB")
 
-# Existing container - reused for orders and customers
+# Reuse existing Orders container
 container = database.get_container_client("Orders")
 
 
 # ==========================================
-# CUSTOMER AUTHENTICATION FUNCTIONS
+# CUSTOMER AUTHENTICATION
 # ==========================================
 
 def create_customer(name, email, password_hash):
@@ -64,16 +64,19 @@ def get_customer_by_email(email):
 
     except Exception as e:
 
-        print("Customer lookup error:", str(e))
+        from azure.cosmos.exceptions import CosmosResourceNotFoundError
 
-        return None
+        if isinstance(e, CosmosResourceNotFoundError):
+            return None
+
+        raise
 
 
 # ==========================================
-# ORDER MANAGEMENT FUNCTIONS
+# SAVE CUSTOMER ORDER
 # ==========================================
 
-def save_order(customer_name, items, total):
+def save_order(customer_name, items, total, customer_email=None):
 
     order_id = "CX" + uuid4().hex[:8].upper()
 
@@ -82,6 +85,7 @@ def save_order(customer_name, items, total):
         "orderId": order_id,
         "recordType": "order",
         "customerName": customer_name,
+        "customerEmail": customer_email.lower() if customer_email else None,
         "items": items,
         "total": float(total),
         "status": "Received",
@@ -92,6 +96,10 @@ def save_order(customer_name, items, total):
 
     return order_id
 
+
+# ==========================================
+# GET ALL ORDERS FOR ADMIN
+# ==========================================
 
 def get_all_orders():
 
@@ -109,6 +117,39 @@ def get_all_orders():
         )
     )
 
+
+# ==========================================
+# GET ORDERS FOR ONE CUSTOMER
+# ==========================================
+
+def get_customer_orders(customer_email):
+
+    query = """
+    SELECT * FROM c
+    WHERE c.recordType = 'order'
+    AND c.customerEmail = @email
+    ORDER BY c.createdAt DESC
+    """
+
+    parameters = [
+        {
+            "name": "@email",
+            "value": customer_email.lower()
+        }
+    ]
+
+    return list(
+        container.query_items(
+            query=query,
+            parameters=parameters,
+            enable_cross_partition_query=True
+        )
+    )
+
+
+# ==========================================
+# UPDATE ORDER STATUS
+# ==========================================
 
 def update_order_status(order_id, new_status):
 
@@ -142,6 +183,10 @@ def update_order_status(order_id, new_status):
     return order
 
 
+# ==========================================
+# GET ORDER BY ID
+# ==========================================
+
 def get_order_by_id(order_id):
 
     try:
@@ -158,6 +203,9 @@ def get_order_by_id(order_id):
 
     except Exception as e:
 
-        print("Order lookup error:", str(e))
+        from azure.cosmos.exceptions import CosmosResourceNotFoundError
 
-        return None
+        if isinstance(e, CosmosResourceNotFoundError):
+            return None
+
+        raise

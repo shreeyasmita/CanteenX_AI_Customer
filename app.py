@@ -2,7 +2,9 @@ import os
 import re
 import tempfile
 import hmac
+
 from functools import wraps
+from datetime import datetime, timezone
 
 from flask import (
     Flask,
@@ -28,16 +30,18 @@ from cosmos_db import (
     update_order_status,
     get_order_by_id,
     create_customer,
-    get_customer_by_email
+    get_customer_by_email,
+    get_customer_orders
 )
+
+
+# --------------------------------------------------
+# CONFIGURATION
+# --------------------------------------------------
 
 load_dotenv()
 
 app = Flask(__name__)
-
-# ==========================================
-# CONFIGURATION
-# ==========================================
 
 app.secret_key = os.getenv("FLASK_SECRET_KEY")
 
@@ -47,7 +51,7 @@ if not app.secret_key:
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=False
+    SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "False").lower() == "true"
 )
 
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME")
@@ -55,111 +59,146 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 
 SARVAM_API_KEY = os.getenv("SARVAM_API_KEY")
 
+if not SARVAM_API_KEY:
+    print("WARNING: SARVAM_API_KEY is missing. Voice ordering will not work.")
 
-# ==========================================
+sarvam_client = (
+    SarvamAI(api_subscription_key=SARVAM_API_KEY)
+    if SARVAM_API_KEY else None
+)
+
+
+# --------------------------------------------------
 # MENU
-# ==========================================
+# --------------------------------------------------
 
-MENU = {
-    "Masala Dosa": 50,
-    "Veg Burger": 40,
-    "Veg Sandwich": 40,
-    "Cold Coffee": 35
+MENU = [
+    {
+        "name": "Masala Dosa",
+        "price": 50
+    },
+    {
+        "name": "Veg Burger",
+        "price": 40
+    },
+    {
+        "name": "Veg Sandwich",
+        "price": 40
+    },
+    {
+        "name": "Cold Coffee",
+        "price": 35
+    }
+]
+
+
+MENU_PRICES = {
+    item["name"]: item["price"]
+    for item in MENU
 }
 
 
-# ==========================================
-# VOICE ORDERING
-# ==========================================
+# --------------------------------------------------
+# VOICE ORDERING CONFIGURATION
+# --------------------------------------------------
 
-ALIASES = {
-    "Masala Dosa": [
-        "masala dosa",
-        "dosa"
-    ],
-
-    "Veg Burger": [
-        "veg burger",
-        "vegetable burger",
-        "burger"
-    ],
-
-    "Veg Sandwich": [
-        "veg sandwich",
-        "vegetable sandwich",
-        "sandwich"
-    ],
-
-    "Cold Coffee": [
-        "cold coffee",
-        "coffee"
-    ]
+MENU_ALIASES = {
+    "masala dosa": "Masala Dosa",
+    "dosa": "Masala Dosa",
+    "burger": "Veg Burger",
+    "veg burger": "Veg Burger",
+    "vegetable burger": "Veg Burger",
+    "sandwich": "Veg Sandwich",
+    "veg sandwich": "Veg Sandwich",
+    "vegetable sandwich": "Veg Sandwich",
+    "cold coffee": "Cold Coffee",
+    "coffee": "Cold Coffee"
 }
-
 
 QUANTITIES = {
     "one": 1,
     "a": 1,
     "an": 1,
-    "ek": 1,
     "two": 2,
-    "do": 2,
     "three": 3,
-    "teen": 3,
     "four": 4,
-    "char": 4,
     "five": 5,
-    "paanch": 5
+    "six": 6,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6
 }
 
 
-def recognize_order(transcript):
+def recognize_order(text):
 
-    transcript = transcript.lower()
+    text = text.lower()
 
-    detected_items = []
+    recognized_items = []
 
-    for item, aliases in ALIASES.items():
+    for alias, item_name in MENU_ALIASES.items():
 
-        for alias in aliases:
+        pattern = (
+            r"\b("
+            + r"|".join(QUANTITIES.keys())
+            + r")\s+"
+            + re.escape(alias)
+            + r"\b"
+        )
 
-            pattern = r"\b" + re.escape(alias) + r"\b"
+        matches = re.findall(pattern, text)
 
-            match = re.search(pattern, transcript)
+        for quantity_word in matches:
 
-            if match:
+            quantity = QUANTITIES.get(quantity_word, 1)
 
-                before_text = transcript[:match.start()].strip()
+            recognized_items.append({
+                "name": item_name,
+                "quantity": quantity
+            })
 
-                quantity = 1
-                words = before_text.split()
+        # Handle an item mentioned without a quantity.
+        if re.search(r"\b" + re.escape(alias) + r"\b", text):
 
-                if words:
+            already_found = any(
+                item["name"] == item_name
+                for item in recognized_items
+            )
 
-                    last_word = words[-1]
+            if not already_found:
 
-                    if last_word.isdigit():
-                        quantity = int(last_word)
-
-                    elif last_word in QUANTITIES:
-                        quantity = QUANTITIES[last_word]
-
-                quantity = max(1, min(quantity, 10))
-
-                detected_items.append({
-                    "name": item,
-                    "quantity": quantity,
-                    "price": MENU[item]
+                recognized_items.append({
+                    "name": item_name,
+                    "quantity": 1
                 })
 
-                break
+    # Combine duplicate items.
+    combined_items = {}
 
-    return detected_items
+    for item in recognized_items:
+
+        name = item["name"]
+
+        if name in combined_items:
+            combined_items[name] += item["quantity"]
+        else:
+            combined_items[name] = item["quantity"]
+
+    return [
+        {
+            "name": name,
+            "quantity": quantity
+        }
+        for name, quantity in combined_items.items()
+    ]
 
 
-# ==========================================
+# --------------------------------------------------
 # AUTHENTICATION DECORATORS
-# ==========================================
+# --------------------------------------------------
 
 def customer_required(func):
 
@@ -167,6 +206,7 @@ def customer_required(func):
     def wrapper(*args, **kwargs):
 
         if session.get("role") != "customer":
+
             return jsonify({
                 "error": "Please log in as a customer first."
             }), 401
@@ -182,6 +222,7 @@ def admin_required(func):
     def wrapper(*args, **kwargs):
 
         if session.get("role") != "admin":
+
             return redirect(url_for("login"))
 
         return func(*args, **kwargs)
@@ -189,9 +230,9 @@ def admin_required(func):
     return wrapper
 
 
-# ==========================================
-# COMMON LOGIN PAGE
-# ==========================================
+# --------------------------------------------------
+# LOGIN
+# --------------------------------------------------
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -202,19 +243,19 @@ def login():
     if session.get("role") == "customer":
         return redirect(url_for("home"))
 
+    error = None
+
     if request.method == "POST":
 
-        identity = request.form.get(
-            "email", ""
-        ).strip()
+        identity = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
 
-        password = request.form.get(
-            "password", ""
-        )
+        if not identity or not password:
 
-        # ADMIN LOGIN
+            error = "Please enter your email/username and password."
 
-        if (
+        # Admin login.
+        elif (
             ADMIN_USERNAME
             and ADMIN_PASSWORD
             and hmac.compare_digest(identity, ADMIN_USERNAME)
@@ -228,136 +269,130 @@ def login():
 
             return redirect(url_for("admin_dashboard"))
 
-        # CUSTOMER LOGIN
+        else:
 
-        email = identity.lower()
+            # Customer login.
+            try:
 
-        customer = get_customer_by_email(email)
+                customer = get_customer_by_email(identity.lower())
 
-        if customer:
+                if (
+                    customer
+                    and check_password_hash(
+                        customer["passwordHash"],
+                        password
+                    )
+                ):
 
-            if check_password_hash(
-                customer.get("passwordHash", ""),
-                password
-            ):
+                    session.clear()
 
-                session.clear()
+                    session["role"] = "customer"
+                    session["customer_email"] = customer["email"]
+                    session["customer_name"] = customer["name"]
 
-                session["role"] = "customer"
-                session["customer_email"] = email
-                session["customer_name"] = customer["name"]
+                    return redirect(url_for("home"))
 
-                return redirect(url_for("home"))
+                error = "Invalid email/username or password."
 
-        return render_template(
-            "login.html",
-            error="Invalid email/username or password."
-        )
+            except Exception as e:
 
-    return render_template("login.html")
+                print("Login error:", str(e))
+
+                error = "Unable to connect to the database. Please try again."
+
+    return render_template(
+        "login.html",
+        error=error
+    )
 
 
-# ==========================================
+# --------------------------------------------------
 # CUSTOMER REGISTRATION
-# ==========================================
+# --------------------------------------------------
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
 
+    if session.get("role") == "admin":
+        return redirect(url_for("admin_dashboard"))
+
     if session.get("role") == "customer":
         return redirect(url_for("home"))
 
-    if session.get("role") == "admin":
-        return redirect(url_for("admin_dashboard"))
+    error = None
 
     if request.method == "POST":
 
         name = request.form.get("name", "").strip()
-
-        email = request.form.get(
-            "email", ""
-        ).strip().lower()
-
+        email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
 
-        confirm_password = request.form.get(
-            "confirm_password", ""
-        )
+        if not name or not email or not password or not confirm_password:
 
-        if not name or not email or not password:
+            error = "Please fill in all fields."
 
-            return render_template(
-                "register.html",
-                error="All fields are required."
-            )
+        elif len(name) > 100:
 
-        if len(name) > 100:
+            error = "Name cannot exceed 100 characters."
 
-            return render_template(
-                "register.html",
-                error="Name is too long."
-            )
-
-        if not re.fullmatch(
-            r"[^@\s]+@[^@\s]+\.[^@\s]+",
+        elif not re.match(
+            r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$",
             email
         ):
 
-            return render_template(
-                "register.html",
-                error="Please enter a valid email address."
-            )
+            error = "Please enter a valid email address."
 
-        if len(password) < 8:
+        elif len(password) < 8:
 
-            return render_template(
-                "register.html",
-                error="Password must contain at least 8 characters."
-            )
+            error = "Password must contain at least 8 characters."
 
-        if password != confirm_password:
+        elif password != confirm_password:
 
-            return render_template(
-                "register.html",
-                error="Passwords do not match."
-            )
+            error = "Passwords do not match."
 
-        existing_customer = get_customer_by_email(email)
+        else:
 
-        if existing_customer:
+            try:
 
-            return render_template(
-                "register.html",
-                error="An account with this email already exists."
-            )
+                existing_customer = get_customer_by_email(email)
 
-        password_hash = generate_password_hash(password)
+                if existing_customer:
 
-        try:
+                    error = "An account with this email already exists."
 
-            create_customer(
-                name,
-                email,
-                password_hash
-            )
+                else:
 
-            return redirect(url_for("login"))
+                    password_hash = generate_password_hash(password)
 
-        except Exception as e:
+                    create_customer(
+                        name,
+                        email,
+                        password_hash
+                    )
 
-            print("Registration error:", repr(e))
+                    return redirect(
+                        url_for("login", registered="success")
+                    )
 
-            return render_template(
-                "register.html",
-                error="Registration failed. Please try again."
-            )
+            except Exception as e:
 
-    return render_template("register.html")
+                print("Registration error:", str(e))
+
+                error = (
+                    "Registration failed. Please check your connection "
+                    "and try again."
+                )
+
+    return render_template(
+        "register.html",
+        error=error
+    )
 
 
-# ==========================================
+# --------------------------------------------------
 # LOGOUT
-# ==========================================
+# --------------------------------------------------
 
 @app.route("/logout")
 def logout():
@@ -367,34 +402,42 @@ def logout():
     return redirect(url_for("login"))
 
 
-# ==========================================
-# CUSTOMER WEBSITE
-# ==========================================
+# --------------------------------------------------
+# CUSTOMER HOMEPAGE
+# --------------------------------------------------
 
 @app.route("/")
 def home():
+
+    if session.get("role") == "admin":
+
+        return redirect(url_for("admin_dashboard"))
+
+    if session.get("role") != "customer":
+
+        return redirect(url_for("login"))
 
     return render_template(
         "index.html",
         menu=MENU,
         customer_name=session.get("customer_name"),
-        logged_in=session.get("role") == "customer"
+        logged_in=True
     )
 
 
-# ==========================================
-# VOICE ORDER API
-# ==========================================
+# --------------------------------------------------
+# VOICE ORDERING API
+# --------------------------------------------------
 
 @app.route("/api/voice", methods=["POST"])
 @customer_required
 def voice_order():
 
-    if not SARVAM_API_KEY:
+    if not sarvam_client:
 
         return jsonify({
-            "error": "Sarvam API key is missing."
-        }), 500
+            "error": "Voice ordering is currently unavailable."
+        }), 503
 
     if "audio" not in request.files:
 
@@ -407,31 +450,28 @@ def voice_order():
     if not audio.filename:
 
         return jsonify({
-            "error": "Empty audio file."
+            "error": "Invalid audio file."
         }), 400
 
-    temp_path = None
+    temporary_path = None
 
     try:
 
+        suffix = os.path.splitext(audio.filename)[1] or ".webm"
+
         with tempfile.NamedTemporaryFile(
             delete=False,
-            suffix=".webm"
-        ) as temp_audio:
+            suffix=suffix
+        ) as temp_file:
 
-            audio.save(temp_audio.name)
-            temp_path = temp_audio.name
+            audio.save(temp_file.name)
+            temporary_path = temp_file.name
 
-        client = SarvamAI(
-            api_subscription_key=SARVAM_API_KEY
-        )
+        with open(temporary_path, "rb") as audio_file:
 
-        with open(temp_path, "rb") as audio_file:
-
-            response = client.speech_to_text.transcribe(
+            response = sarvam_client.speech_to_text.transcribe(
                 file=audio_file,
-                model="saaras:v4",
-                mode="transcribe"
+                model="saaras:v4"
             )
 
         transcript = response.transcript
@@ -441,154 +481,194 @@ def voice_order():
         if not items:
 
             return jsonify({
+                "success": False,
                 "transcript": transcript,
-                "items": [],
-                "message": "No menu items recognized. Please try again."
-            })
+                "error": "No menu items were recognized."
+            }), 200
 
         return jsonify({
+            "success": True,
             "transcript": transcript,
-            "items": items,
-            "message": "Order recognized successfully."
+            "items": items
         })
 
     except Exception as e:
 
-        print("Voice ordering error:", repr(e))
+        print("Voice ordering error:", str(e))
 
         return jsonify({
-            "error": "Voice processing failed. Please try again."
+            "error": "Unable to process your voice order."
         }), 500
 
     finally:
 
-        if temp_path and os.path.exists(temp_path):
-            os.remove(temp_path)
+        if temporary_path and os.path.exists(temporary_path):
+
+            os.remove(temporary_path)
 
 
-# ==========================================
-# PLACE CUSTOMER ORDER
-# ==========================================
+# --------------------------------------------------
+# PLACE ORDER API
+# --------------------------------------------------
 
 @app.route("/api/order", methods=["POST"])
 @customer_required
 def place_order():
 
+    data = request.get_json(silent=True)
+
+    if not data:
+
+        return jsonify({
+            "error": "Invalid order request."
+        }), 400
+
+    items = data.get("items", [])
+
+    if not isinstance(items, list) or not items:
+
+        return jsonify({
+            "error": "Your cart is empty."
+        }), 400
+
+    if len(items) > 50:
+
+        return jsonify({
+            "error": "Too many items in one order."
+        }), 400
+
+    item_details = []
+    total = 0
+
     try:
-
-        data = request.get_json(silent=True) or {}
-
-        customer_name = session.get("customer_name")
-
-        items = data.get("items", [])
-
-        if not isinstance(items, list) or not items:
-
-            return jsonify({
-                "error": "Your cart is empty."
-            }), 400
-
-        if len(items) > 50:
-
-            return jsonify({
-                "error": "Too many items."
-            }), 400
-
-        item_details = []
-        total = 0
 
         for item in items:
 
-            if isinstance(item, str):
-
-                name = item.strip()
-                quantity = 1
-
-            elif isinstance(item, dict):
-
-                name = item.get("name")
-                quantity = item.get("quantity", 1)
-
-            else:
+            if not isinstance(item, dict):
 
                 return jsonify({
-                    "error": "Invalid cart item format."
+                    "error": "Invalid item information."
                 }), 400
 
-            if name not in MENU:
+            name = item.get("name")
+            quantity = item.get("quantity")
+
+            if name not in MENU_PRICES:
 
                 return jsonify({
-                    "error": "Invalid menu item."
+                    "error": "Invalid menu item: " + str(name)
                 }), 400
 
-            try:
-
-                quantity = int(quantity)
-
-            except (TypeError, ValueError):
+            if (
+                isinstance(quantity, bool)
+                or not isinstance(quantity, int)
+                or quantity < 1
+                or quantity > 50
+            ):
 
                 return jsonify({
-                    "error": "Invalid item quantity."
+                    "error": "Invalid quantity."
                 }), 400
 
-            if quantity < 1 or quantity > 10:
+            price = MENU_PRICES[name]
 
-                return jsonify({
-                    "error": "Quantity must be between 1 and 10."
-                }), 400
-
-            price = MENU[name]
+            subtotal = price * quantity
 
             item_details.append({
                 "name": name,
                 "quantity": quantity,
-                "price": price
+                "price": price,
+                "subtotal": subtotal
             })
 
-            total += price * quantity
+            total += subtotal
+
+        customer_name = session.get("customer_name")
+        customer_email = session.get("customer_email")
 
         order_id = save_order(
             customer_name,
             item_details,
-            total
+            total,
+            customer_email=customer_email
         )
 
         return jsonify({
             "success": True,
-            "order_id": order_id,
-            "customer_name": customer_name,
+            "message": "Your order has been placed successfully!",
+            "orderId": order_id,
             "items": item_details,
             "total": total,
             "status": "Received"
-        }), 201
+        })
 
     except Exception as e:
 
-        print("Order error:", repr(e))
+        print("Order placement error:", str(e))
 
         return jsonify({
-            "error": "Unable to place order. Please try again."
+            "error": "Unable to place your order. Please try again."
         }), 500
 
 
-# ==========================================
+# --------------------------------------------------
+# MY ORDERS API
+# --------------------------------------------------
+
+@app.route("/api/my-orders", methods=["GET"])
+@customer_required
+def my_orders():
+
+    try:
+
+        customer_email = session.get("customer_email")
+
+        orders = get_customer_orders(customer_email)
+
+        result = []
+
+        for order in orders:
+
+            result.append({
+                "orderId": order.get("orderId"),
+                "items": order.get("items", []),
+                "total": order.get("total", 0),
+                "status": order.get("status", "Received"),
+                "createdAt": order.get("createdAt")
+            })
+
+        return jsonify({
+            "success": True,
+            "orders": result
+        })
+
+    except Exception as e:
+
+        print("My orders error:", str(e))
+
+        return jsonify({
+            "error": "Unable to retrieve your orders."
+        }), 500
+
+
+# --------------------------------------------------
 # CUSTOMER ORDER TRACKING PAGE
-# ==========================================
+# --------------------------------------------------
 
 @app.route("/track-order")
-def track_order_page():
+@customer_required
+def track_order():
 
     return render_template("track_order.html")
 
 
-# ==========================================
+# --------------------------------------------------
 # CUSTOMER ORDER TRACKING API
-# ==========================================
+# --------------------------------------------------
 
-@app.route("/api/track-order/<order_id>")
+@app.route("/api/track-order/<order_id>", methods=["GET"])
+@customer_required
 def track_order_api(order_id):
-
-    order_id = order_id.strip().upper()
 
     try:
 
@@ -597,35 +677,41 @@ def track_order_api(order_id):
         if not order:
 
             return jsonify({
-                "success": False,
-                "message": "Order not found. Please check your Order ID."
+                "error": "Order not found."
             }), 404
+
+        # Customers can only track their own orders.
+        if (
+            order.get("customerEmail", "").lower()
+            != session.get("customer_email", "").lower()
+        ):
+
+            return jsonify({
+                "error": "You are not authorized to view this order."
+            }), 403
 
         return jsonify({
             "success": True,
-            "order": {
-                "orderId": order.get("orderId"),
-                "customerName": order.get("customerName"),
-                "items": order.get("items", []),
-                "total": order.get("total"),
-                "status": order.get("status"),
-                "createdAt": order.get("createdAt")
-            }
-        }), 200
+            "orderId": order.get("orderId"),
+            "customerName": order.get("customerName"),
+            "items": order.get("items", []),
+            "total": order.get("total", 0),
+            "status": order.get("status", "Received"),
+            "createdAt": order.get("createdAt")
+        })
 
     except Exception as e:
 
-        print("Tracking API error:", repr(e))
+        print("Order tracking error:", str(e))
 
         return jsonify({
-            "success": False,
-            "message": "Unable to retrieve order details."
+            "error": "Unable to track this order."
         }), 500
 
 
-# ==========================================
+# --------------------------------------------------
 # ADMIN DASHBOARD
-# ==========================================
+# --------------------------------------------------
 
 @app.route("/admin")
 @admin_required
@@ -642,23 +728,35 @@ def admin_dashboard():
 
     except Exception as e:
 
-        print("Dashboard error:", repr(e))
+        print("Admin dashboard error:", str(e))
 
-        return "Unable to load orders. Check your Cosmos DB connection.", 500
+        return render_template(
+            "admin.html",
+            orders=[],
+            error="Unable to load orders."
+        )
 
 
-# ==========================================
-# UPDATE ORDER STATUS
-# ==========================================
+# --------------------------------------------------
+# ADMIN UPDATE ORDER STATUS
+# --------------------------------------------------
 
 @app.route(
     "/admin/orders/<order_id>/status",
     methods=["POST"]
 )
 @admin_required
-def change_order_status(order_id):
+def admin_update_status(order_id):
 
-    new_status = request.form.get("status")
+    data = request.get_json(silent=True)
+
+    if data:
+
+        new_status = data.get("status")
+
+    else:
+
+        new_status = request.form.get("status")
 
     allowed_statuses = [
         "Received",
@@ -671,27 +769,66 @@ def change_order_status(order_id):
 
     if new_status not in allowed_statuses:
 
-        return "Invalid order status.", 400
+        return jsonify({
+            "success": False,
+            "error": "Invalid order status."
+        }), 400
 
     try:
 
-        update_order_status(
+        order = update_order_status(
             order_id,
             new_status
         )
 
-        return redirect(url_for("admin_dashboard"))
+        return jsonify({
+            "success": True,
+            "message": "Order status updated successfully.",
+            "order": {
+                "orderId": order.get("orderId"),
+                "status": order.get("status")
+            }
+        })
 
     except Exception as e:
 
-        print("Status update error:", repr(e))
+        print("Status update error:", str(e))
 
-        return "Unable to update order status.", 500
+        return jsonify({
+            "success": False,
+            "error": "Unable to update order status."
+        }), 500
 
 
-# ==========================================
-# ADMIN LOGOUT COMPATIBILITY
-# ==========================================
+# --------------------------------------------------
+# ADMIN ORDERS API
+# --------------------------------------------------
+
+@app.route("/api/orders", methods=["GET"])
+@admin_required
+def get_orders_api():
+
+    try:
+
+        orders = get_all_orders()
+
+        return jsonify({
+            "success": True,
+            "orders": orders
+        })
+
+    except Exception as e:
+
+        print("Get orders error:", str(e))
+
+        return jsonify({
+            "error": "Unable to retrieve orders."
+        }), 500
+
+
+# --------------------------------------------------
+# ADMIN LOGOUT
+# --------------------------------------------------
 
 @app.route("/admin/logout")
 @admin_required
@@ -702,30 +839,9 @@ def admin_logout():
     return redirect(url_for("login"))
 
 
-# ==========================================
-# PROTECTED ADMIN ORDERS API
-# ==========================================
-
-@app.route("/api/orders")
-@admin_required
-def all_orders():
-
-    try:
-
-        return jsonify(get_all_orders())
-
-    except Exception as e:
-
-        print("Orders API error:", repr(e))
-
-        return jsonify({
-            "error": "Unable to retrieve orders."
-        }), 500
-
-
-# ==========================================
-# RUN APPLICATION
-# ==========================================
+# --------------------------------------------------
+# APPLICATION START
+# --------------------------------------------------
 
 if __name__ == "__main__":
 
